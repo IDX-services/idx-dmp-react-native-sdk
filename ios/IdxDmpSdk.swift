@@ -1,5 +1,6 @@
 import class IdxDmpSdk.DataManagerProvider
 import struct IdxDmpSdk.EventRequestPropertiesStruct
+import struct IdxDmpSdk.DeviceIdentifier
 
 @objc(IdxDmpSdk)
 class IdxDmpSdk: NSObject {
@@ -70,5 +71,10 @@ class IdxDmpSdk: NSObject {
     }
 
     resolve(dmp.resetState())
+  }
+
+  @objc(getDeviceId:withRejecter:)
+  func getDeviceId(resolve: RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock) -> Void {
+    resolve(DeviceIdentifier.getDeviceId())
   }
 }

@@ -17,6 +17,7 @@ import {
   sendEvent,
   getCustomAdTargeting,
   resetUserState,
+  getDeviceId,
   DMPWebViewConnector,
 } from 'react-native-idx-dmp-sdk';
 import mobileAds, {
@@ -41,6 +42,7 @@ export default function App() {
     React.useState<string>(webviewUrl);
   const [isReady, setIsReady] = React.useState<boolean>(false);
   const [adRequestData, setAdRequestData] = React.useState<string>('');
+  const [deviceId, setDeviceId] = React.useState<string>('');
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
   const [formState, setFormState] = React.useState({
     provider: '13b1d22f-da5e-462c-9759-6c16a9c1a5dc',
@@ -52,6 +54,13 @@ export default function App() {
     description: 'Description text',
     tags: 'tag1,tag2,tag3',
   });
+
+  React.useEffect(() => {
+    getDeviceId().then(setDeviceId).catch(() => setDeviceId('UNKNOWN'));
+    webViewConnector.onDeviceIdReady((data) => {
+      webviewRef.current?.injectJavaScript(data);
+    });
+  }, []);
 
   const handleChangeInput = React.useCallback(
     (name: string) =>
@@ -172,6 +181,9 @@ export default function App() {
         </Text>
         <Text style={styles.text}>
           Ad Request Data: {adRequestData || 'NULL'}
+        </Text>
+        <Text style={styles.text}>
+          DeviceId: {deviceId || 'Loading...'}
         </Text>
         <TextInput
           style={styles.textInput}

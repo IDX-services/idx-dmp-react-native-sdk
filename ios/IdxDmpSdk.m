@@ -21,6 +21,9 @@ RCT_EXTERN_METHOD(getUserId:(RCTPromiseResolveBlock)resolve
 RCT_EXTERN_METHOD(resetUserState:(RCTPromiseResolveBlock)resolve
                  withRejecter:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(getDeviceId:(RCTPromiseResolveBlock)resolve
+                 withRejecter:(RCTPromiseRejectBlock)reject)
+
 + (BOOL)requiresMainQueueSetup
 {
   return NO;

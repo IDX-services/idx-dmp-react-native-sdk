@@ -41,6 +41,7 @@ interface IIdxDmpSdk {
   getDefinitionIds: () => Promise<string>;
   getUserId: () => Promise<string>;
   resetUserState: () => Promise<void>;
+  getDeviceId: () => Promise<string>;
 }
 
 const LINKING_ERROR =
@@ -54,7 +55,7 @@ function getAdRequestData(params: IAdRequestParams): string {
   return `dxseg=${definitionIds}&dxu=${userId}&permutive=${userId}`;
 }
 
-const SDK_VERSION = '2.4.9';
+const SDK_VERSION = '2.5.0';
 
 const IdxDmpSdk: IIdxDmpSdk = NativeModules.IdxDmpSdk
   ? NativeModules.IdxDmpSdk
@@ -117,6 +118,10 @@ export function resetUserState(): Promise<void> {
   return IdxDmpSdk.resetUserState();
 }
 
+export function getDeviceId(): Promise<string> {
+  return IdxDmpSdk.getDeviceId();
+}
+
 export async function getCustomAdTargeting(): Promise<string> {
   try {
     const userId = await getUserId();
@@ -131,8 +136,25 @@ export async function getCustomAdTargeting(): Promise<string> {
 export class DMPWebViewConnector {
   private userId = '';
   private definitionIds = '';
+  private deviceId = '';
+  private _onDeviceIdReady?: (sdkMetaData: string) => void;
 
-  constructor(private appName: string, private appVersion: string) {}
+  constructor(private appName: string, private appVersion: string) {
+    getDeviceId()
+      .then((id) => {
+        this.deviceId = id.replace(/"/g, '');
+        this._onDeviceIdReady?.(this.getSdkMetaData());
+      })
+      .catch(() => {});
+  }
+
+  onDeviceIdReady = (callback: (sdkMetaData: string) => void): void => {
+    if (this.deviceId) {
+      callback(this.getSdkMetaData());
+    } else {
+      this._onDeviceIdReady = callback;
+    }
+  };
 
   handleMessage = (value: WebViewSdkNativeEvent): void => {
     try {
@@ -169,7 +191,8 @@ export class DMPWebViewConnector {
       window.dmpsdk = {
         properties: {
           sdkMetaData: ${JSON.stringify(result)},
-        },
+          deviceId: "${this.deviceId}"
+        }
       }
     `;
   };

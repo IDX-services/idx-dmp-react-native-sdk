@@ -39,5 +39,5 @@ Pod::Spec.new do |s|
     end
   end
 
-  s.dependency "IdxDmp", "~> 2.4.9"
+  s.dependency "IdxDmp", "~> 2.5.0"
 end
