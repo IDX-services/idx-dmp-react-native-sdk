@@ -285,7 +285,7 @@ PODS:
   - React-jsinspector (0.72.1)
   - React-logger (0.72.1):
     - glog
-  - react-native-idx-dmp-sdk (2.4.9):
+  - react-native-idx-dmp-sdk (2.4.10):
     - IdxDmp (~> 2.4.9)
     - RCT-Folly (= 2021.07.22.00)
     - React-Core
@@ -566,7 +566,7 @@ SPEC CHECKSUMS:
   React-jsiexecutor: d870d2b6fe0a060e2dcf675e9d801552ead06c84
   React-jsinspector: d0b5bfd1085599265f4212034321e829bdf83cc0
   React-logger: b8103c9b04e707b50cdd2b1aeb382483900cbb37
-  react-native-idx-dmp-sdk: 57d3310f8fd61ebd1cd09adc63dc2b1e9c76cd5c
+  react-native-idx-dmp-sdk: ec16bc2e5e8145ce2ac9b36188974cc2359ffb92
   react-native-webview: 19aba9db98e183484969202c1181a00159b7724b
   React-NativeModulesApple: a95134487a26bbfd83326f8d7af335739cb17421
   React-perflogger: 3d501f34c8d4b10cb75f348e43591765788525ad
