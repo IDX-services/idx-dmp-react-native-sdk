@@ -18,9 +18,10 @@ import {
   getCustomAdTargeting,
   resetUserState,
   DMPWebViewConnector,
+  type AdTargetingData,
 } from 'react-native-idx-dmp-sdk';
 import mobileAds, {
-  InterstitialAd,
+  GAMInterstitialAd,
   MaxAdContentRating,
   TestIds,
   AdEventType,
@@ -40,7 +41,8 @@ export default function App() {
   const [webviewCurrentUrl, setWebviewCurrentUrl] =
     React.useState<string>(webviewUrl);
   const [isReady, setIsReady] = React.useState<boolean>(false);
-  const [adRequestData, setAdRequestData] = React.useState<string>('');
+  const [adRequestData, setAdRequestData] =
+    React.useState<AdTargetingData | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
   const [formState, setFormState] = React.useState({
     provider: '13b1d22f-da5e-462c-9759-6c16a9c1a5dc',
@@ -78,8 +80,8 @@ export default function App() {
     setIsSubmitting(true);
     sendEvent(formState)
       .then(getCustomAdTargeting)
-      .then(setAdRequestData)
-      .then(() => {
+      .then((customTargeting) => {
+        setAdRequestData(customTargeting);
         setIsSubmitting(false);
         mobileAds()
           .setRequestConfiguration({
@@ -94,13 +96,11 @@ export default function App() {
             testDeviceIdentifiers: ['EMULATOR'],
           })
           .then(() => {
-            const interstitial = InterstitialAd.createForAdRequest(
+            const interstitial = GAMInterstitialAd.createForAdRequest(
               TestIds.INTERSTITIAL,
               {
                 requestNonPersonalizedAdsOnly: true,
-                serverSideVerificationOptions: {
-                  customData: adRequestData,
-                },
+                customTargeting,
               }
             );
             interstitial.addAdEventListener(AdEventType.LOADED, () => {
@@ -113,7 +113,7 @@ export default function App() {
       .catch((err) => {
         console.log(err);
       });
-  }, [isReady, formState, adRequestData]);
+  }, [isReady, formState]);
 
   const handleResetState = React.useCallback(() => {
     try {
@@ -148,7 +148,9 @@ export default function App() {
     try {
       Alert.alert(
         'Debug Info',
-        `Ad Request Data: ${webViewConnector.getCustomAdTargeting()}`,
+        `Ad Request Data: ${JSON.stringify(
+          webViewConnector.getCustomAdTargeting()
+        )}`,
         [
           {
             text: 'Cancel',
@@ -171,7 +173,8 @@ export default function App() {
           {isReady ? 'SDK IS READY!' : 'SDK IS NOT INIT'}
         </Text>
         <Text style={styles.text}>
-          Ad Request Data: {adRequestData || 'NULL'}
+          Ad Request Data:{' '}
+          {adRequestData ? JSON.stringify(adRequestData) : 'NULL'}
         </Text>
         <TextInput
           style={styles.textInput}

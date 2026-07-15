@@ -63,7 +63,7 @@ The SDK initializes asynchronously. While you can wait for the completion callba
 
 Audiences are calculated based on Page View events, which you can send when needed (e.g., when a user opens a new article). You control what data to include in each event.
 
-The SDK returns a string containing the generated userId and collected audiences. To get targeted ads based on this data, set this parameter string in your Google ad request.
+The SDK returns an object containing the generated userId and collected audiences. To get targeted ads based on this data, pass this object as the `customTargeting` parameter of your Google ad request.
 
 For integration testing:
 
@@ -76,12 +76,13 @@ import {
   initSdk,
   sendEvent,
   getCustomAdTargeting,
+  type AdTargetingData,
 } from 'react-native-idx-dmp-sdk';
 
 // ...
 
 export default function App() {
-  const [customData, setCustomData] = useState<string>('')
+  const [customTargeting, setCustomTargeting] = useState<AdTargetingData | null>(null)
 
   useEffect() {
     initSdk('Your Provider ID goes here', 'My react-native example app', 'v1.1.1').then(
@@ -105,7 +106,7 @@ export default function App() {
       .then(async () => {
         // Handle complete
         const result = await getCustomAdTargeting()
-        setCustomData(result)
+        setCustomTargeting(result)
       })
       .catch((err) => {
         // handle error
@@ -116,9 +117,7 @@ export default function App() {
     <GAMBannerAd
       requestOptions={{
         requestNonPersonalizedAdsOnly: true,
-        serverSideVerificationOptions: {
-          customData,
-        },
+        customTargeting,
       }}
     />
   )
@@ -151,10 +150,10 @@ const webViewConnector2 = new DMPWebViewConnector(
 
 export default function App() {
   const handleGetAd = React.useCallback(() => {
-    const customData1: string = webViewConnector1.getCustomAdTargeting()
-    const customData2: string = webViewConnector2.getCustomAdTargeting()
+    const customTargeting1: AdTargetingData = webViewConnector1.getCustomAdTargeting()
+    const customTargeting2: AdTargetingData = webViewConnector2.getCustomAdTargeting()
 
-    // Make request to Google Ad server with customData
+    // Pass customTargeting to your Google Ad request options
   }, [])
 
   return (

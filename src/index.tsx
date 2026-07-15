@@ -24,6 +24,13 @@ interface IAdRequestParams {
   definitionIds: string;
 }
 
+export interface AdTargetingData {
+  [key: string]: string | string[];
+  dxseg: string[];
+  dxu: string;
+  permutive: string;
+}
+
 interface ISdkMetaData {
   sdkName: string;
   sdkVer: string | number;
@@ -49,12 +56,16 @@ const LINKING_ERROR =
   '- You rebuilt the app after installing the package\n' +
   '- You are not using Expo Go\n';
 
-function getAdRequestData(params: IAdRequestParams): string {
+function getAdRequestData(params: IAdRequestParams): AdTargetingData {
   const { userId = '', definitionIds = '' } = params;
-  return `dxseg=${definitionIds}&dxu=${userId}&permutive=${userId}`;
+  return {
+    dxseg: definitionIds ? definitionIds.split(',') : [],
+    dxu: userId,
+    permutive: userId,
+  };
 }
 
-const SDK_VERSION = '2.4.9';
+const SDK_VERSION = '2.4.10';
 
 const IdxDmpSdk: IIdxDmpSdk = NativeModules.IdxDmpSdk
   ? NativeModules.IdxDmpSdk
@@ -117,14 +128,14 @@ export function resetUserState(): Promise<void> {
   return IdxDmpSdk.resetUserState();
 }
 
-export async function getCustomAdTargeting(): Promise<string> {
+export async function getCustomAdTargeting(): Promise<AdTargetingData> {
   try {
     const userId = await getUserId();
     const definitionIds = await getDefinitionIds();
 
     return getAdRequestData({ userId, definitionIds });
   } catch {
-    return '';
+    return getAdRequestData({ userId: '', definitionIds: '' });
   }
 }
 
@@ -152,7 +163,7 @@ export class DMPWebViewConnector {
     return this.definitionIds ?? '';
   };
 
-  getCustomAdTargeting = (): string => {
+  getCustomAdTargeting = (): AdTargetingData => {
     const { userId = '', definitionIds = '' } = this;
     return getAdRequestData({ userId, definitionIds });
   };
