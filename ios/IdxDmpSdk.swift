@@ -1,5 +1,6 @@
 import class IdxDmpSdk.DataManagerProvider
 import struct IdxDmpSdk.EventRequestPropertiesStruct
+import struct IdxDmpSdk.DeviceIdentifier
 
 @objc(IdxDmpSdk)
 class IdxDmpSdk: NSObject {
@@ -8,8 +9,9 @@ class IdxDmpSdk: NSObject {
   @objc(initSdk:appName:appVersion:withResolver:withRejecter:)
   func initSdk(providerId: String, appName: String, appVersion: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) -> Void {
     self.dmp = DataManagerProvider(providerId: providerId, appName: appName, appVersion: appVersion) { error in
-      if (error != nil) {
-        reject(nil, nil, nil)
+      if let error = error {
+        reject("EINIT", String(describing: error), nil)
+        return
       }
 
       resolve(true)
@@ -33,8 +35,9 @@ class IdxDmpSdk: NSObject {
     )
 
     dmp.sendEvent(properties: requestProps) { error in
-      if (error != nil) {
-        reject(nil, nil, nil)
+      if let error = error {
+        reject("ESEND", String(describing: error), nil)
+        return
       }
 
       resolve(true)
@@ -70,5 +73,10 @@ class IdxDmpSdk: NSObject {
     }
 
     resolve(dmp.resetState())
+  }
+
+  @objc(getIdfa:withRejecter:)
+  func getIdfa(resolve: RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock) -> Void {
+    resolve(DeviceIdentifier.getAdvertisingId())
   }
 }

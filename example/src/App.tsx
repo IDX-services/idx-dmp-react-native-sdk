@@ -1,337 +1,83 @@
 import * as React from 'react';
+import { StyleSheet, Text, Pressable, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import mobileAds from 'react-native-google-mobile-ads';
+import { NativeTab } from './NativeTab';
+import { ServerTab } from './ServerTab';
+import { WebViewTab } from './WebViewTab';
+import { LogTab } from './LogTab';
+import { useSession } from './session';
+import { colors } from './ui';
 
-import {
-  Alert,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  type NativeSyntheticEvent,
-  type TextInputChangeEventData,
-  ScrollView,
-  SafeAreaView,
-  View,
-} from 'react-native';
-import {
-  initSdk,
-  sendEvent,
-  getCustomAdTargeting,
-  resetUserState,
-  DMPWebViewConnector,
-  type AdTargetingData,
-} from 'react-native-idx-dmp-sdk';
-import mobileAds, {
-  GAMInterstitialAd,
-  MaxAdContentRating,
-  TestIds,
-  AdEventType,
-} from 'react-native-google-mobile-ads';
-import { WebView } from 'react-native-webview';
-
-const webViewConnector = new DMPWebViewConnector(
-  'My react-native example app',
-  'v1.1.1'
-);
+const TABS = ['Native', 'Server', 'WebView', 'Log'] as const;
+type Tab = (typeof TABS)[number];
 
 export default function App() {
-  const webviewRef = React.useRef<WebView>();
-  const [webviewUrl, setWebviewUrl] = React.useState<string>(
-    'https://trmnlsnk.blogspot.com/2022/10/thrid-dmp.html?enableDmpPublisherDebug=true'
+  return (
+    <SafeAreaProvider>
+      <Tabs />
+    </SafeAreaProvider>
   );
-  const [webviewCurrentUrl, setWebviewCurrentUrl] =
-    React.useState<string>(webviewUrl);
-  const [isReady, setIsReady] = React.useState<boolean>(false);
-  const [adRequestData, setAdRequestData] =
-    React.useState<AdTargetingData | null>(null);
-  const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
-  const [formState, setFormState] = React.useState({
-    provider: '13b1d22f-da5e-462c-9759-6c16a9c1a5dc',
-    url: 'https://www.ynet.co.il/xtest/0,7340,L-8,00.html',
-    title: 'IDX News Site - IDX',
-    domain: 'https://www.ynet.co.il',
-    author: 'IDX',
-    category: 'finance',
-    description: 'Description text',
-    tags: 'tag1,tag2,tag3',
-  });
+}
 
-  const handleChangeInput = React.useCallback(
-    (name: string) =>
-      (value: NativeSyntheticEvent<TextInputChangeEventData>) => {
-        const text = value.nativeEvent.text ?? '';
-        setFormState((prevValue) => {
-          return { ...prevValue, [name]: text };
-        });
-      },
-    []
-  );
+function Tabs() {
+  const session = useSession();
+  const [tab, setTab] = React.useState<Tab>('Native');
 
-  const handleInitSdk = React.useCallback(() => {
-    initSdk(formState.provider, 'My react-native example app', 'v1.1.1').then(
-      setIsReady
-    );
-  }, [formState.provider]);
-
-  const handleSendEvent = React.useCallback(() => {
-    if (!isReady) {
-      return;
-    }
-
-    setIsSubmitting(true);
-    sendEvent(formState)
-      .then(getCustomAdTargeting)
-      .then((customTargeting) => {
-        setAdRequestData(customTargeting);
-        setIsSubmitting(false);
-        mobileAds()
-          .setRequestConfiguration({
-            // Update all future requests suitable for parental guidance
-            maxAdContentRating: MaxAdContentRating.PG,
-            // Indicates that you want your content treated as child-directed for purposes of COPPA.
-            tagForChildDirectedTreatment: true,
-            // Indicates that you want the ad request to be handled in a
-            // manner suitable for users under the age of consent.
-            tagForUnderAgeOfConsent: true,
-            // An array of test device IDs to allow.
-            testDeviceIdentifiers: ['EMULATOR'],
-          })
-          .then(() => {
-            const interstitial = GAMInterstitialAd.createForAdRequest(
-              TestIds.INTERSTITIAL,
-              {
-                requestNonPersonalizedAdsOnly: true,
-                customTargeting,
-              }
-            );
-            interstitial.addAdEventListener(AdEventType.LOADED, () => {
-              interstitial.show();
-            });
-
-            interstitial.load();
-          });
-      })
-      .catch((err) => {
-        console.log(err);
-      });
-  }, [isReady, formState]);
-
-  const handleResetState = React.useCallback(() => {
-    try {
-      setIsReady(false);
-      resetUserState();
-    } catch (err) {
-      console.log(err);
-    }
+  React.useEffect(() => {
+    mobileAds()
+      .initialize()
+      .catch(() => undefined);
   }, []);
 
-  const handleOpenUrl = React.useCallback(() => {
-    try {
-      setWebviewCurrentUrl(webviewUrl);
-      webviewRef.current?.reload();
-    } catch (err) {
-      console.log(err);
-    }
-  }, [webviewRef, webviewUrl]);
-
-  const handleChangeWebviewUrl = React.useCallback(
-    (value: NativeSyntheticEvent<TextInputChangeEventData>) => {
-      try {
-        setWebviewUrl(value.nativeEvent.text ?? '');
-      } catch (err) {
-        console.log(err);
-      }
-    },
-    []
+  const page = (name: Tab, content: React.ReactNode) => (
+    <View style={[styles.page, tab === name ? null : styles.hidden]}>
+      {content}
+    </View>
   );
-
-  const handleShowWebviewDebug = React.useCallback(() => {
-    try {
-      Alert.alert(
-        'Debug Info',
-        `Ad Request Data: ${JSON.stringify(
-          webViewConnector.getCustomAdTargeting()
-        )}`,
-        [
-          {
-            text: 'Cancel',
-            style: 'cancel',
-          },
-        ]
-      );
-    } catch (err) {
-      console.log(err);
-    }
-  }, []);
 
   return (
-    <SafeAreaView style={styles.safeAreaView}>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContainer}
-      >
-        <Text style={[styles.text, !isReady ? styles.textDanger : {}]}>
-          {isReady ? 'SDK IS READY!' : 'SDK IS NOT INIT'}
-        </Text>
-        <Text style={styles.text}>
-          Ad Request Data:{' '}
-          {adRequestData ? JSON.stringify(adRequestData) : 'NULL'}
-        </Text>
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.provider}
-          onChange={handleChangeInput('provider')}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.url}
-          onChange={handleChangeInput('url')}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.title}
-          onChange={handleChangeInput('title')}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.domain}
-          onChange={handleChangeInput('domain')}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.author}
-          onChange={handleChangeInput('author')}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.category}
-          onChange={handleChangeInput('category')}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.description}
-          onChange={handleChangeInput('description')}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={formState.tags}
-          onChange={handleChangeInput('tags')}
-        />
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={styles.button}
-            disabled={isSubmitting}
-            onPress={handleInitSdk}
+    <SafeAreaView style={styles.root}>
+      <View style={styles.pages}>
+        {page('Native', <NativeTab session={session} />)}
+        {page('Server', <ServerTab session={session} />)}
+        {page('WebView', <WebViewTab visible={tab === 'WebView'} />)}
+        {page('Log', <LogTab visible={tab === 'Log'} />)}
+      </View>
+      <View style={styles.tabBar}>
+        {TABS.map((name) => (
+          <Pressable
+            key={name}
+            accessibilityRole="tab"
+            accessibilityLabel={name}
+            style={styles.tab}
+            onPress={() => setTab(name)}
+            onAccessibilityTap={() => setTab(name)}
           >
-            <Text style={styles.buttonText}>Init sdk</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.button}
-            disabled={isSubmitting}
-            onPress={handleSendEvent}
-          >
-            <Text style={styles.buttonText}>Send event</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.button, styles.buttonError]}
-            disabled={isSubmitting}
-            onPress={handleResetState}
-          >
-            <Text style={styles.buttonText}>Reset state</Text>
-          </TouchableOpacity>
-        </View>
-        <WebView
-          // @ts-ignore-next-line
-          ref={webviewRef}
-          source={{
-            uri: webviewCurrentUrl,
-          }}
-          style={styles.webView}
-          injectedJavaScriptBeforeContentLoaded={webViewConnector.getSdkMetaData()}
-          onMessage={webViewConnector.handleMessage}
-        />
-        <TextInput
-          style={styles.textInput}
-          editable={!isSubmitting}
-          value={webviewUrl}
-          onChange={handleChangeWebviewUrl}
-        />
-        <TouchableOpacity
-          style={styles.button}
-          disabled={isSubmitting}
-          onPress={handleOpenUrl}
-        >
-          <Text style={styles.buttonText}>Open URL</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.button}
-          disabled={isSubmitting}
-          onPress={handleShowWebviewDebug}
-        >
-          <Text style={styles.buttonText}>Show debug</Text>
-        </TouchableOpacity>
-      </ScrollView>
+            <Text
+              style={[styles.tabText, tab === name ? styles.tabActive : null]}
+            >
+              {name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeAreaView: {
-    flex: 1,
+  root: { flex: 1, backgroundColor: colors.background },
+  pages: { flex: 1 },
+  page: { ...StyleSheet.absoluteFill },
+  hidden: { display: 'none' },
+  tabBar: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    backgroundColor: '#f7f7f7',
   },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContainer: {
-    minHeight: '100%',
-    padding: 16,
-    backgroundColor: 'white',
-  },
-  text: {
-    color: 'gray',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  textDanger: {
-    color: '#dc3545',
-  },
-  textInput: {
-    color: 'black',
-    borderWidth: 1,
-    borderColor: 'green',
-    borderRadius: 4,
-    marginBottom: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    backgroundColor: 'white',
-  },
-  footer: {
-    marginTop: 'auto',
-  },
-  button: {
-    justifyContent: 'center',
-    minHeight: 40,
-    marginTop: 16,
-    backgroundColor: '#0073cf',
-    borderRadius: 4,
-  },
-  buttonError: {
-    backgroundColor: '#dc3545',
-  },
-  buttonText: {
-    color: 'white',
-    textAlign: 'center',
-  },
-  webView: {
-    height: 512,
-    marginTop: 24,
-    marginBottom: 24,
-  },
+  tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
+  tabText: { fontSize: 15, color: colors.muted },
+  tabActive: { color: colors.accent, fontWeight: 'bold' },
 });

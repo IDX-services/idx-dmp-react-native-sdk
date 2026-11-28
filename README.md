@@ -23,10 +23,12 @@ This SDK is designed to automatically add user audiences (targeting parameters) 
 
 To integrate this SDK into your project, you need:
 
+- React Native 0.75 or above
 - Android 7.0 (API level 24) or above
-- Swift 5.7+
-- iOS 12.0+
+- iOS 15.0+, with the Xcode version your React Native version requires
 - Valid ProviderId from IDX
+
+On React Native below 0.75, stay on `react-native-idx-dmp-sdk` 2.5.x.
 
 ## Installation
 
@@ -50,6 +52,13 @@ Add these keys to your Info.plist file:
 ```
 
 Run ```sh pod install``` in your ios directory
+
+The iOS core of the SDK is a Swift package ([idx-dmp-sp-sdk](https://github.com/IDX-services/idx-dmp-sp-sdk)). React Native adds it to your Xcode workspace at `pod install`, and Xcode downloads it the next time the workspace is opened or built:
+
+- The build machine (CI included) needs network access to github.com.
+- A `Package.resolved` file appears in the `xcshareddata/swiftpm` folder of your app's `.xcworkspace`. Commit it, as you commit `Podfile.lock`.
+- Your `Podfile` must call `react_native_post_install` in `post_install`, as the React Native template does.
+- `pod install` prints a React Native warning that starts with `[SPM] WARNING!!!` and says that static linking might cause linker errors. It is expected and can be ignored: the SDK is tested with static libraries (the default), with `use_frameworks! :linkage => :static` and with `use_frameworks! :linkage => :dynamic`.
 
 ### Android
 

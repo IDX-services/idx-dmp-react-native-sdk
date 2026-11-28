@@ -48,6 +48,7 @@ interface IIdxDmpSdk {
   getDefinitionIds: () => Promise<string>;
   getUserId: () => Promise<string>;
   resetUserState: () => Promise<void>;
+  getIdfa: () => Promise<string | null>;
 }
 
 const LINKING_ERROR =
@@ -65,7 +66,7 @@ function getAdRequestData(params: IAdRequestParams): AdTargetingData {
   };
 }
 
-const SDK_VERSION = '2.4.10';
+const SDK_VERSION = '2.5.1';
 
 const IdxDmpSdk: IIdxDmpSdk = NativeModules.IdxDmpSdk
   ? NativeModules.IdxDmpSdk
@@ -128,6 +129,10 @@ export function resetUserState(): Promise<void> {
   return IdxDmpSdk.resetUserState();
 }
 
+export function getIdfa(): Promise<string | null> {
+  return IdxDmpSdk.getIdfa();
+}
+
 export async function getCustomAdTargeting(): Promise<AdTargetingData> {
   try {
     const userId = await getUserId();
@@ -142,8 +147,33 @@ export async function getCustomAdTargeting(): Promise<AdTargetingData> {
 export class DMPWebViewConnector {
   private userId = '';
   private definitionIds = '';
+  private idfa = '';
+  private idfaType = '';
+  private _idfaResolved = false;
+  private _onReady?: (sdkMetaData: string) => void;
 
-  constructor(private appName: string, private appVersion: string) {}
+  constructor(private appName: string, private appVersion: string) {
+    getIdfa()
+      .then((id) => {
+        if (id) {
+          this.idfa = id.replace(/"/g, '');
+          this.idfaType = Platform.OS === 'ios' ? 'ios' : 'android';
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        this._idfaResolved = true;
+        this._onReady?.(this.getSdkMetaData());
+      });
+  }
+
+  onReady = (callback: (sdkMetaData: string) => void): void => {
+    if (this._idfaResolved) {
+      callback(this.getSdkMetaData());
+    } else {
+      this._onReady = callback;
+    }
+  };
 
   handleMessage = (value: WebViewSdkNativeEvent): void => {
     try {
@@ -176,12 +206,12 @@ export class DMPWebViewConnector {
       appVer: this.appVersion,
     };
 
-    return `
-      window.dmpsdk = {
-        properties: {
-          sdkMetaData: ${JSON.stringify(result)},
-        },
-      }
-    `;
+    const properties: Record<string, unknown> = { sdkMetaData: result };
+    if (this.idfa) {
+      properties.idfa = this.idfa;
+      properties.idfaType = this.idfaType;
+    }
+
+    return `window.dmpsdk = ${JSON.stringify({ properties })}`;
   };
 }
