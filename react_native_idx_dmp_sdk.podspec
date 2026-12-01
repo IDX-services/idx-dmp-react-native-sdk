@@ -26,7 +26,7 @@ Pod::Spec.new do |s|
 
   spm_dependency(s,
     url: 'https://github.com/IDX-services/idx-dmp-sp-sdk.git',
-    requirement: {kind: 'exactVersion', version: '2.5.1'},
+    requirement: {kind: 'exactVersion', version: '2.6.0'},
     products: ['DataManagerProvider']
   )
 end

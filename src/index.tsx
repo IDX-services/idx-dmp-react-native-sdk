@@ -66,7 +66,7 @@ function getAdRequestData(params: IAdRequestParams): AdTargetingData {
   };
 }
 
-const SDK_VERSION = '2.5.1';
+const SDK_VERSION = '2.6.0';
 
 const IdxDmpSdk: IIdxDmpSdk = NativeModules.IdxDmpSdk
   ? NativeModules.IdxDmpSdk
