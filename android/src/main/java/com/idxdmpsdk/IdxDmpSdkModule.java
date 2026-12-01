@@ -13,6 +13,7 @@ import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.module.annotations.ReactModule;
 
 import com.dxmdp.android.DataManagerProvider;
+import com.dxmdp.android.common.DeviceIdentifier;
 import com.dxmdp.android.requests.event.EventRequestProperties;
 
 @ReactModule(name = IdxDmpSdkModule.NAME)
@@ -87,5 +88,12 @@ public class IdxDmpSdkModule extends ReactContextBaseJavaModule {
   public void resetUserState(Promise promise) {
     dataManagerProvider.resetUserState();
     promise.resolve(true);
+  }
+
+  @ReactMethod
+  public void getIdfa(Promise promise) {
+    new Thread(() -> {
+      promise.resolve(DeviceIdentifier.getAdvertisingId(getReactApplicationContext()));
+    }).start();
   }
 }
